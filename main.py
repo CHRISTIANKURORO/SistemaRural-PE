@@ -1,8 +1,9 @@
 # ==========================================
 # PROGRAMA PRINCIPAL - SISTEMA RURAL-PE
 # ==========================================
-from modelos import Paciente, Medico, CentroSalud, AreaAtencion
-from gestor import GestorCitas
+from modelo import Paciente, Medico, CentroSalud, AreaAtencion
+from gestor.gestor_citas import GestorCitas
+from persistencia.memoria import AlmacenMemoria
 
 # Crear datos ficticios
 paciente1 = Paciente("Ana Torres", "P001")
@@ -17,7 +18,7 @@ centro = CentroSalud(
 area = AreaAtencion("A001", "Medicina General", 1, 1)
 
 # Crear el gestor del sistema
-gestor = GestorCitas()
+gestor = GestorCitas(AlmacenMemoria())   # demo en memoria: no escribe archivos
 
 # Registrar una cita de prueba
 try:
@@ -43,8 +44,6 @@ print("\nLISTA DE CITAS")
 
 for cita in gestor.consultar_citas():
     print(cita.codigo, "-", cita.paciente.nombre, "-", cita.fecha)
-
-
 # ==========================================
 # PRUEBA DE HORARIO OCUPADO
 # ==========================================
@@ -64,11 +63,9 @@ try:
 
 except ValueError as error:
     print("No se pudo registrar:", error)
-
 # ==========================================
 # PRUEBAS DE PROGRAMACION FUNCIONAL
 # ==========================================
-
 # 1. FILTER: filtrar citas programadas
 print("\nCITAS PROGRAMADAS")
 
@@ -77,25 +74,20 @@ citas_programadas = gestor.filtrar_citas_programadas()
 for cita in citas_programadas:
     print(cita.codigo, "-", cita.estado)
 
-
 # 2. MAP: obtener los codigos de las citas
 print("\nCODIGOS DE LAS CITAS")
 
 codigos = gestor.obtener_codigos_citas()
 print(codigos)
 
-
 # 3. REDUCE: contar las citas programadas
 print("\nTOTAL DE CITAS PROGRAMADAS")
 
 total = gestor.contar_citas_programadas()
 print(total)
-
-
 # ==========================================
 # PRUEBA DE MANEJO DE ERRORES
 # ==========================================
-
 print("\nPRUEBA DE FECHA INCORRECTA")
 
 try:
@@ -112,12 +104,9 @@ try:
 
 except ValueError as error:
     print("Error controlado:", error)
-
-
 # ==========================================
 # PRUEBA DE HORARIO INCORRECTO
 # ==========================================
-
 print("\nPRUEBA DE HORARIO INCORRECTO")
 
 try:
@@ -134,12 +123,9 @@ try:
 
 except ValueError as error:
     print("Error controlado:", error)
-
-
 # ==========================================
 # PRUEBA DE BUSQUEDA INEXISTENTE
 # ==========================================
-
 print("\nPRUEBA DE BUSQUEDA INEXISTENTE")
 
 try:
@@ -147,12 +133,9 @@ try:
 
 except ValueError as error:
     print("Error controlado:", error)
-
-
 # ==========================================
 # PRUEBA DE CANCELACION Y MODIFICACION
 # ==========================================
-
 print("\nPRUEBA DE CANCELACION")
 
 try:

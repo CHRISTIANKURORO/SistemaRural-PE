@@ -12,6 +12,3 @@ class Paciente(Persona):
     @property
     def codigo_paciente(self):
         return self.__codigo_paciente
-    
-    def mostrar_datos(self):
-        return f"Paciente: {self.nombre} - Código: {self.codigo_paciente}"

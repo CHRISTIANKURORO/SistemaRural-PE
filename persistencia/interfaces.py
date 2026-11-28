@@ -22,8 +22,12 @@ class RepositorioMedicos(ABC):
 
 class RepositorioCitas(ABC):
     @abstractmethod
-    def guardar_cita(self, codigo, paciente, medico, fecha, hora_inicio, hora_fin, estado):
-        """Guarda una cita."""
+    def guardar_cita(self, cita):
+        """Guarda una nueva CitaMedica."""
+
+    @abstractmethod
+    def actualizar_cita(self, cita):
+        """Actualiza una CitaMedica ya guardada (fecha, horario o estado)."""
 
     @abstractmethod
     def leer_citas(self):

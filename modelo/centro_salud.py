@@ -15,6 +15,3 @@ class CentroSalud:
     @property
     def distrito(self):
         return self.__distrito
-    
-    def mostrar_informacion(self):
-        return f"{self.nombre} - {self.distrito}"

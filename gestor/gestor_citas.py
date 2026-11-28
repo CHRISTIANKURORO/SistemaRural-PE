@@ -23,18 +23,25 @@ class GestorCitas:
         if not self.__agenda.agregar_cita(nueva_cita):
             raise ValueError("El medico ya tiene una cita en ese horario")
 
-        self.__repositorio.guardar_cita(
-            nueva_cita.codigo, nueva_cita.paciente.nombre, nueva_cita.medico.nombre,
-            nueva_cita.fecha, nueva_cita.hora_inicio, nueva_cita.hora_fin,
-            nueva_cita.estado
-        )
+        self.__repositorio.guardar_cita(nueva_cita)
         return nueva_cita
+
+    # Volver a cargar en la agenda una cita ya guardada (no la guarda de nuevo)
+    def restaurar_cita(self, codigo, paciente, medico, centro, area,
+                       fecha, hora_inicio, hora_fin, estado):
+        cita = self.__fabrica.crear_cita(
+            codigo, paciente, medico, centro, area, fecha, hora_inicio, hora_fin
+        )
+        if estado == "Cancelada":
+            cita.cancelar()
+        self.__agenda.agregar_cita(cita)
+        return cita
 
     # Generar el siguiente código de cita (C001, C002...) según lo ya guardado
     def siguiente_codigo(self):
         return f"C{len(self.__repositorio.leer_citas()) + 1:03d}"
 
-    # Citas ya guardadas (para mostrarlas al abrir la ventana)
+    # Citas ya guardadas
     def citas_guardadas(self):
         return self.__repositorio.leer_citas()
 
@@ -56,6 +63,7 @@ class GestorCitas:
             raise ValueError("No se encontro la cita")
         return cita
 
+    # Modificar fecha y horario de una cita y guardar el cambio
     def modificar_cita(self, codigo, fecha, hora_inicio, hora_fin):
         cita = self.buscar_cita(codigo)
 
@@ -71,8 +79,10 @@ class GestorCitas:
             raise ValueError("El medico ya tiene una cita en ese horario")
 
         cita.modificar(fecha, hora_inicio, hora_fin)
+        self.__repositorio.actualizar_cita(cita)
         return cita
 
+    # Cancelar una cita y guardar el cambio
     def cancelar_cita(self, codigo):
         cita = self.buscar_cita(codigo)
 
@@ -80,4 +90,5 @@ class GestorCitas:
             raise ValueError("La cita ya se encuentra cancelada")
 
         cita.cancelar()
+        self.__repositorio.actualizar_cita(cita)
         return cita

@@ -28,6 +28,3 @@ class Medico(Persona):
         if not nueva_especialidad.strip():
             raise ValueError("La especialidad no puede estar vacia")
         self.__especialidad=nueva_especialidad
-
-    def mostrar_datos(self):
-        return f"Médico: {self.nombre} - Especialidad: {self.especialidad}"

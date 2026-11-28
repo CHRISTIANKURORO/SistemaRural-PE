@@ -14,6 +14,3 @@ class Persona:
         if not nuevo_nombre:
             raise ValueError("El nombre no puede estar vacio")
         self.__nombre=nuevo_nombre
-
-    def mostrar_datos(self):
-        return self.__nombre

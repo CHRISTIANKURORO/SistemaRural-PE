@@ -28,6 +28,3 @@ class AreaAtencion:
     @property
     def puerta(self):
         return self.__puerta
-    
-    def mostrar_ubicacion(self):
-        return f"{self.nombre} - Piso {self.piso} - Puerta {self.puerta}"

@@ -1,4 +1,5 @@
 import os
+from persistencia.conversion import CAMPOS_CITA, cita_a_diccionario
 from persistencia.interfaces import (
     RepositorioPacientes, RepositorioMedicos, RepositorioCitas
 )
@@ -39,10 +40,6 @@ class Almacenamiento(RepositorioPacientes, RepositorioMedicos, RepositorioCitas)
         return pacientes
 
     # ---------- Médicos ----------
-    def guardar_medico(self, codigo, nombre, especialidad, lugar):
-        with open(self.archivo_medicos, "a", encoding="utf-8") as f:
-            f.write(f"{codigo};{nombre};{especialidad};{lugar}\n")
-
     def leer_medicos(self):
         medicos = []
         if os.path.exists(self.archivo_medicos):
@@ -57,9 +54,27 @@ class Almacenamiento(RepositorioPacientes, RepositorioMedicos, RepositorioCitas)
         return medicos
 
     # ---------- Citas ----------
-    def guardar_cita(self, codigo, paciente, medico, fecha, hora_inicio, hora_fin, estado):
+    @staticmethod
+    def __formatear(cita):
+        datos = cita_a_diccionario(cita)
+        return ";".join(datos[campo] for campo in CAMPOS_CITA)
+
+    def guardar_cita(self, cita):
         with open(self.archivo_citas, "a", encoding="utf-8") as f:
-            f.write(f"{codigo};{paciente};{medico};{fecha};{hora_inicio};{hora_fin};{estado}\n")
+            f.write(self.__formatear(cita) + "\n")
+
+    def actualizar_cita(self, cita):
+        if not os.path.exists(self.archivo_citas):
+            raise ValueError("No hay citas guardadas")
+
+        with open(self.archivo_citas, "r", encoding="utf-8") as f:
+            lineas = f.read().splitlines()
+
+        nueva = self.__formatear(cita)
+        lineas = [nueva if l.split(";")[0] == cita.codigo else l for l in lineas]
+
+        with open(self.archivo_citas, "w", encoding="utf-8") as f:
+            f.write("\n".join(lineas) + "\n")
 
     def leer_citas(self):
         citas = []
@@ -67,11 +82,6 @@ class Almacenamiento(RepositorioPacientes, RepositorioMedicos, RepositorioCitas)
             with open(self.archivo_citas, "r", encoding="utf-8") as f:
                 for linea in f:
                     datos = linea.strip().split(";")
-                    if len(datos) == 7:
-                        citas.append({
-                            "codigo": datos[0], "paciente": datos[1],
-                            "medico": datos[2], "fecha": datos[3],
-                            "hora_inicio": datos[4], "hora_fin": datos[5],
-                            "estado": datos[6]
-                        })
+                    if len(datos) == len(CAMPOS_CITA):
+                        citas.append(dict(zip(CAMPOS_CITA, datos)))
         return citas

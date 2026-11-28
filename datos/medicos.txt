@@ -1,0 +1,5 @@
+M001;Luis Perez;Medicina General;Consultorio 1 - Piso 1
+M002;Christian Espinoza;Odontología;Consultorio 2 - Piso 1
+M003;Ana Gomez;Pediatría;Consultorio 3 - Piso 2
+M004;Carlos Ruiz;Ginecología;Consultorio 4 - Piso 2
+M005;Maria Lopez;Dermatología;Consultorio 5 - Piso 3

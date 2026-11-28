@@ -1,0 +1,3 @@
+C001;Ana Torres;Luis Perez;2026-11-10;09:00;09:30;Programada
+C002;katy moon;Christian Espinoza;2026-11-27;17:00;17:30;Programada
+C003;guillermo toro;Maria Lopez;2026-11-30;09:00;09:30;Programada

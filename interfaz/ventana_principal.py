@@ -1,6 +1,4 @@
-# ==========================================
-# VENTANA DE REGISTRO DE CITAS
-# ==========================================
+# VENTANA DE GESTIÓN DE CITAS
 # SRP: solo dibuja el formulario y la tabla; toda la lógica está en el gestor.
 import traceback
 import tkinter as tk
@@ -13,8 +11,8 @@ class VentanaPrincipal:
         self.registro = gestor_registro
         self.medicos = self.registro.listar_medicos()
 
-        self.root.title("SistemaRural-PE - Registro de Citas")
-        self.root.geometry("650x600")
+        self.root.title("SistemaRural-PE - Gestión de Citas")
+        self.root.geometry("650x620")
         self.root.resizable(False, False)
 
         tk.Label(self.root, text="SISTEMA RURAL-PE", font=("Arial", 16, "bold")).pack(pady=5)
@@ -23,11 +21,12 @@ class VentanaPrincipal:
 
         self.__crear_formulario()
         self.__crear_tabla()
-        self.__cargar_citas_guardadas()
+        self.__mostrar_citas(self.registro.consultar_citas())
 
+    # ---------- Construcción de la ventana ----------
     def __crear_formulario(self):
-        marco = ttk.LabelFrame(self.root, text="Registrar Cita Médica")
-        marco.pack(fill="both", expand=True, padx=20, pady=20)
+        marco = ttk.LabelFrame(self.root, text="Gestión de citas médicas")
+        marco.pack(fill="both", expand=True, padx=20, pady=15)
 
         self.entry_cod_paciente = self.__campo(marco, "Código del paciente:", 0)
 
@@ -44,9 +43,11 @@ class VentanaPrincipal:
         self.lbl_info_medico = tk.Label(marco, text="", fg="blue")
         self.lbl_info_medico.grid(row=5, column=0, columnspan=2, pady=5)
 
-        tk.Button(marco, text="Registrar Cita", bg="#4a90e2", fg="white",
-                  font=("Arial", 10, "bold"), command=self.registrar_cita
-                  ).grid(row=6, column=0, columnspan=2, pady=15)
+        botones = tk.Frame(marco)
+        botones.grid(row=6, column=0, columnspan=2, pady=10)
+        for texto, accion in (("Registrar", self.registrar_cita),
+                              ("Modificar", self.modificar_cita), ("Cancelar", self.cancelar_cita)):
+            tk.Button(botones, text=texto, width=10, command=accion).pack(side="left", padx=5)
 
     @staticmethod
     def __campo(contenedor, texto, fila):
@@ -59,19 +60,48 @@ class VentanaPrincipal:
         columnas = (("codigo", "Código"), ("paciente", "Paciente"), ("medico", "Médico"),
                     ("fecha", "Fecha"), ("horario", "Horario"), ("estado", "Estado"))
         self.tabla = ttk.Treeview(self.root, columns=[c for c, _ in columnas],
-                                  show="headings", height=5)
+                                  show="headings", height=5, selectmode="browse")
         for clave, titulo in columnas:
             self.tabla.heading(clave, text=titulo)
             self.tabla.column(clave, width=100)
         self.tabla.pack(fill="x", padx=20, pady=10)
+        self.tabla.bind("<<TreeviewSelect>>", self.__al_seleccionar_fila)
 
-    def __agregar_fila(self, codigo, paciente, medico, fecha, inicio, fin, estado):
-        self.tabla.insert("", tk.END, values=(codigo, paciente, medico, fecha, f"{inicio} - {fin}", estado))
+    # ---------- Apoyo de la tabla y del formulario ----------
+    def __mostrar_citas(self, citas):
+        self.tabla.delete(*self.tabla.get_children())
+        for c in citas:
+            self.tabla.insert("", tk.END, values=(
+                c["codigo"], c["paciente"], c["medico"], c["fecha"],
+                f"{c['hora_inicio']} - {c['hora_fin']}", c["estado"]
+            ))
 
-    def __cargar_citas_guardadas(self):
-        for c in self.registro.citas_guardadas():
-            self.__agregar_fila(c["codigo"], c["paciente"], c["medico"], c["fecha"],
-                                c["hora_inicio"], c["hora_fin"], c["estado"])
+    @staticmethod
+    def __llenar(entrada, texto):
+        entrada.delete(0, tk.END)
+        entrada.insert(0, texto)
+
+    def __al_seleccionar_fila(self, event):
+        seleccion = self.tabla.selection()
+        if not seleccion:
+            return
+        valores = self.tabla.item(seleccion[0])["values"]
+        inicio, fin = str(valores[4]).split(" - ")
+        self.__llenar(self.entry_fecha, str(valores[3]))
+        self.__llenar(self.entry_hora_inicio, inicio)
+        self.__llenar(self.entry_hora_fin, fin)
+
+    def __codigo_cita_seleccionada(self):
+        seleccion = self.tabla.selection()
+        if not seleccion:
+            raise ValueError("Seleccione una cita de la tabla")
+        return str(self.tabla.item(seleccion[0])["values"][0])
+
+    def __codigo_medico_elegido(self):
+        indice = self.combo_medico.current()
+        if indice < 0:
+            raise ValueError("Seleccione un médico de la lista")
+        return self.medicos[indice]["codigo"]
 
     def mostrar_info_medico(self, event):
         indice = self.combo_medico.current()
@@ -80,26 +110,41 @@ class VentanaPrincipal:
             self.lbl_info_medico.config(
                 text=f"Médico: {m['nombre']} | Código: {m['codigo']} | Lugar: {m['lugar']}")
 
-    def registrar_cita(self):
-        indice = self.combo_medico.current()
-        if indice < 0:
-            messagebox.showerror("Error", "Seleccione un médico de la lista")
-            return
-
+    def __ejecutar(self, accion, mensaje_exito):
+        """Ejecuta una acción del gestor, muestra el resultado y refresca la tabla."""
         try:
-            cita = self.registro.registrar_cita(
-                self.entry_cod_paciente.get().strip(),
-                self.medicos[indice]["codigo"],
-                self.entry_fecha.get().strip(),
-                self.entry_hora_inicio.get().strip(),
-                self.entry_hora_fin.get().strip()
-            )
+            cita = accion()
         except ValueError as error:
             messagebox.showerror("Error", str(error))
         except Exception as error:
             traceback.print_exc()     # el detalle completo aparece en la terminal
-            messagebox.showerror("Error", f"No se pudo registrar: {error}")
+            messagebox.showerror("Error", f"No se pudo completar la operación: {error}")
         else:
-            self.__agregar_fila(cita.codigo, cita.paciente.nombre, cita.medico.nombre,
-                                cita.fecha, cita.hora_inicio, cita.hora_fin, cita.estado)
-            messagebox.showinfo("Éxito", f"Cita {cita.codigo} registrada y guardada")
+            self.__mostrar_citas(self.registro.consultar_citas())
+            messagebox.showinfo("Éxito", mensaje_exito.format(codigo=cita.codigo))
+
+    # ---------- Acciones de los botones ----------
+    def registrar_cita(self):
+        self.__ejecutar(
+            lambda: self.registro.registrar_cita(
+                self.entry_cod_paciente.get().strip(), self.__codigo_medico_elegido(),
+                self.entry_fecha.get().strip(), self.entry_hora_inicio.get().strip(),
+                self.entry_hora_fin.get().strip()),
+            "Cita {codigo} registrada y guardada")
+
+    def modificar_cita(self):
+        self.__ejecutar(
+            lambda: self.registro.modificar_cita(
+                self.__codigo_cita_seleccionada(), self.entry_fecha.get().strip(),
+                self.entry_hora_inicio.get().strip(), self.entry_hora_fin.get().strip()),
+            "Cita {codigo} modificada correctamente")
+
+    def cancelar_cita(self):
+        try:
+            codigo = self.__codigo_cita_seleccionada()
+        except ValueError as error:
+            messagebox.showerror("Error", str(error))
+            return
+        if messagebox.askyesno("Confirmar", f"¿Cancelar la cita {codigo}?"):
+            self.__ejecutar(lambda: self.registro.cancelar_cita(codigo),
+                            "Cita {codigo} cancelada correctamente")
